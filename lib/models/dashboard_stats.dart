@@ -10,8 +10,14 @@ class CategoryChartData {
     if (json == null) return const CategoryChartData(labels: [], data: []);
     return CategoryChartData(
       labels: (json['labels'] as List<dynamic>? ?? []).map((e) => e.toString()).toList(),
-      data: (json['data'] as List<dynamic>? ?? []).map((e) => (e as num).toInt()).toList(),
+      data: (json['data'] as List<dynamic>? ?? []).map(_asInt).toList(),
     );
+  }
+
+  static int _asInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 }
 
@@ -34,14 +40,20 @@ class DashboardStats {
 
   factory DashboardStats.fromJson(Map<String, dynamic> json) {
     return DashboardStats(
-      totalComplaints: json['total_complaints'] as int? ?? 0,
-      openComplaints: json['open_complaints'] as int? ?? 0,
-      resolvedComplaints: json['resolved_complaints'] as int? ?? 0,
-      userCount: json['user_count'] as int? ?? 0,
+      totalComplaints: _asInt(json['total_complaints']),
+      openComplaints: _asInt(json['open_complaints']),
+      resolvedComplaints: _asInt(json['resolved_complaints']),
+      userCount: _asInt(json['user_count']),
       categoryChart: CategoryChartData.fromJson(json['category_chart'] as Map<String, dynamic>?),
       latestComplaints: (json['latest_complaints'] as List<dynamic>? ?? [])
           .map((item) => Complaint.fromJson(item as Map<String, dynamic>))
           .toList(),
     );
+  }
+
+  static int _asInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 }

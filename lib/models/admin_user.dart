@@ -20,20 +20,28 @@ class AdminUser {
   final String dateJoined;
 
   factory AdminUser.fromJson(Map<String, dynamic> json) {
-    final rawStaff = json['is_staff'];
-    final isStaff = rawStaff is bool ? rawStaff : rawStaff == 1 || rawStaff == '1';
-    final rawActive = json['is_active'];
-    final isActive = rawActive is bool ? rawActive : rawActive != false;
-
     return AdminUser(
-      id: json['id'] as int,
+      id: _asInt(json['id']),
       username: json['username']?.toString() ?? '',
       email: json['email']?.toString() ?? '',
-      isStaff: isStaff,
+      isStaff: _asBool(json['is_staff']),
       role: json['role']?.toString() ?? 'standard',
       phone: json['phone']?.toString() ?? '',
-      isActive: isActive,
+      isActive: json.containsKey('is_active') ? _asBool(json['is_active']) : true,
       dateJoined: json['date_joined']?.toString() ?? '',
     );
+  }
+
+  static int _asInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  static bool _asBool(Object? value) {
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    final text = value?.toString().toLowerCase();
+    return text == 'true' || text == '1' || text == 'yes';
   }
 }

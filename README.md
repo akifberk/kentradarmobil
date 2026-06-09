@@ -1,6 +1,8 @@
 # KentRadar (Flutter Mobil)
 
-Kent/belediye şikayet bildirimi ve yönetim uygulaması. Django web projesi ile **aynı veritabanını** kullanır.
+Kent/belediye şikayet bildirimi ve yönetim uygulaması. Canlı Django web projesi ile **aynı veritabanını** kullanır.
+
+**Canlı API:** `https://mehmetakifberk.com.tr/`
 
 ## Özellikler
 
@@ -25,35 +27,45 @@ lib/
 └── widgets/      Ortak bileşenler
 ```
 
-## Kurulum
+## Kurulum ve çalıştırma
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-Backend (ayrı klasör):
-
-```bash
-cd ../Django_projeleri/kentradar
-py manage.py runserver 0.0.0.0:8000
-```
+Uygulama varsayılan olarak canlı sunucuya bağlanır. Giriş ekranındaki **Canlı sunucu** kartında adresi görebilirsiniz.
 
 ### API adresi
 
-| Ortam | Varsayılan |
-|--------|------------|
-| Gerçek telefon | `http://192.168.1.101:8000/` (`lib/core/api_config.dart` → `pcLanHost`) |
-| Emülatör | `http://10.0.2.2:8000/` |
-| Windows | `http://127.0.0.1:8000/` |
+| Ortam | Adres |
+|--------|--------|
+| Gerçek telefon (APK) | `https://mehmetakifberk.com.tr/` (varsayılan) |
+| Özel sunucu | Giriş ekranı → **Ayarla** |
 
-## Release APK
+Derleme sırasında farklı adres için:
+
+```bash
+flutter build apk --release --dart-define=API_BASE_URL=https://mehmetakifberk.com.tr/
+```
+
+## Release APK (telefona yükleme)
 
 ```bash
 flutter build apk --release
 ```
 
-Dosya: `build/app/outputs/flutter-apk/app-release.apk`
+Çıktı: `build/app/outputs/flutter-apk/app-release.apk`
+
+### Telefona kurulum
+
+1. APK dosyasını telefona aktarın (USB, e-posta, Drive vb.)
+2. **Bilinmeyen kaynaklardan yükleme** iznini açın
+3. APK'ya dokunup kurun
+4. Uygulamayı açın — **Konum** ve **Kamera** izinlerini verin
+5. Web sitesindeki hesabınızla giriş yapın veya yeni kayıt oluşturun
+
+**Xiaomi / Redmi:** Geliştirici seçeneklerinde **USB üzerinden yükleme** açık olmalıdır.
 
 ## Test
 
@@ -65,13 +77,3 @@ flutter test
 ## Teslim listesi
 
 Detaylı kontrol listesi: [TESLIM_KONTROL.md](TESLIM_KONTROL.md)
-
-## GitHub
-
-```bash
-git init
-git add .
-git commit -m "KentRadar Flutter mobil uygulama"
-git remote add origin https://github.com/KULLANICI/kentradar.git
-git push -u origin main
-```

@@ -87,15 +87,29 @@ class _ApiUrlBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isProduction = ApiConfig.isProductionApi;
     return Card(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      color: isProduction
+          ? Theme.of(context).colorScheme.primaryContainer
+          : Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            const Icon(Icons.dns_outlined, size: 20),
+            Icon(isProduction ? Icons.cloud_done : Icons.dns_outlined, size: 20),
             const SizedBox(width: 8),
-            Expanded(child: Text('API: ${ApiService.baseUrl}', style: Theme.of(context).textTheme.bodySmall)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isProduction ? 'Canlı sunucu' : 'Özel sunucu',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  Text(ApiService.baseUrl, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
             TextButton(onPressed: () => _showApiSettings(context), child: const Text('Ayarla')),
           ],
         ),
@@ -114,10 +128,16 @@ class _ApiUrlBanner extends StatelessWidget {
           controller: urlController,
           decoration: InputDecoration(
             labelText: 'API adresi',
-            hintText: 'http://${ApiConfig.pcLanHost}:${ApiConfig.apiPort}/',
+            hintText: ApiConfig.productionBaseUrl,
           ),
         ),
         actions: [
+          TextButton(
+            onPressed: () {
+              urlController.text = ApiConfig.productionBaseUrl;
+            },
+            child: const Text('Canlı sunucu'),
+          ),
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('İptal')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Kaydet')),
         ],

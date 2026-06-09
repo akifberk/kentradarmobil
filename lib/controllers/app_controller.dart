@@ -45,7 +45,13 @@ class AppController extends ChangeNotifier {
     notifyListeners();
     try {
       await ApiConfig.init();
-      ApiConfig.setStoredOverride(await storage.readApiBaseUrl());
+      final savedUrl = await storage.readApiBaseUrl();
+      if (savedUrl != null && _isLocalDevUrl(savedUrl)) {
+        await storage.clearApiBaseUrl();
+        ApiConfig.setStoredOverride(null);
+      } else {
+        ApiConfig.setStoredOverride(savedUrl);
+      }
       await notifications.init();
       api.token = await storage.readToken();
       user = await storage.readUser();
@@ -239,6 +245,15 @@ class AppController extends ChangeNotifier {
       }
       notifyListeners();
     }
+  }
+
+  bool _isLocalDevUrl(String url) {
+    final lower = url.toLowerCase();
+    return lower.contains('127.0.0.1') ||
+        lower.contains('localhost') ||
+        lower.contains('10.0.2.2') ||
+        lower.contains('192.168.') ||
+        lower.startsWith('http://');
   }
 
   String _messageFrom(Object exception) {

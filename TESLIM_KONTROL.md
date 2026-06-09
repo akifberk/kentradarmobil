@@ -70,7 +70,8 @@ flutter build apk --release
 ```
 Çıktı: `build/app/outputs/flutter-apk/app-release.apk`
 
-### Sunum
-1. Django: `py manage.py runserver 0.0.0.0:8000`
-2. APK'yı telefona kur
-3. API adresi: `http://BILGISAYAR_IP:8000/`
+### Sunum (canlı sunucu)
+1. Django canlıda: `https://mehmetakifberk.com.tr/`
+2. APK'yı telefona kur: `build/app/outputs/flutter-apk/app-release.apk`
+3. Uygulama otomatik olarak canlı API'ye bağlanır
+4. Web sitesindeki hesapla giriş yap veya kayıt ol

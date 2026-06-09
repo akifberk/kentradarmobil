@@ -107,7 +107,7 @@ class ApiService {
     final streamed = await _sendMultipart(request);
     final response = await http.Response.fromStream(streamed);
     final data = _decode(response);
-    return Complaint.fromJson(data['complaint'] as Map<String, dynamic>);
+    return Complaint.fromJson(_extractObject(data, 'complaint'));
   }
 
   Future<Complaint> updateComplaint(Complaint complaint, String status) async {
@@ -120,7 +120,7 @@ class ApiService {
       'status': status,
     });
     final data = _decode(response);
-    return Complaint.fromJson(data['complaint'] as Map<String, dynamic>);
+    return Complaint.fromJson(_extractObject(data, 'complaint'));
   }
 
   Future<void> deleteComplaint(int id) async {
@@ -148,15 +148,17 @@ class ApiService {
     final uri = Uri.parse('${baseUrl}api/mobile/report/').replace(queryParameters: query);
     final response = await _get(uri.toString());
     final data = _decode(response);
-    return (complaints: _parseComplaintList(data), total: data['total'] as int? ?? 0);
+    return (complaints: _parseComplaintList(data), total: _asInt(data['total']));
   }
 
   Future<List<AdminUser>> fetchUsers() async {
     final response = await _get('${baseUrl}api/mobile/users/');
     final data = _decode(response);
-    return (data['users'] as List<dynamic>)
-        .map((item) => AdminUser.fromJson(item as Map<String, dynamic>))
-        .toList();
+    final raw = data['users'];
+    if (raw is! List<dynamic>) {
+      throw const ApiException('Kullanıcı listesi okunamadı.');
+    }
+    return raw.map((item) => AdminUser.fromJson(item as Map<String, dynamic>)).toList();
   }
 
   Future<AdminUser> updateUser(int id, {bool? isStaff, String? role, bool? isActive}) async {
@@ -166,7 +168,7 @@ class ApiService {
     if (isActive != null) body['is_active'] = isActive;
     final response = await _patch('${baseUrl}api/mobile/users/$id/', body);
     final data = _decode(response);
-    return AdminUser.fromJson(data['user'] as Map<String, dynamic>);
+    return AdminUser.fromJson(_extractObject(data, 'user'));
   }
 
   Future<void> deleteUser(int id) async {
@@ -203,31 +205,30 @@ class ApiService {
       throw ApiException(
         'Sunucuya bağlanılamadı.\n'
         '${e.message}\n'
-        'Django API çalışıyor mu?\n'
-        'Adres: $baseUrl',
+        'Canlı API adresi: $baseUrl',
       );
     }
   }
 
   List<Complaint> _parseComplaintList(Map<String, dynamic> data) {
-    final raw = data['complaints'];
+    final raw = data['complaints'] ?? data['results'];
     if (raw is! List<dynamic>) {
-      throw ApiException('Şikayet listesi okunamadı.');
+      throw const ApiException('Şikayet listesi okunamadı.');
     }
     return raw.map((item) => Complaint.fromJson(item as Map<String, dynamic>)).toList();
   }
 
   Map<String, dynamic> _decodeAuth(http.Response response) {
     final data = _decode(response);
-    final tokenValue = data['token'];
+    final tokenValue = data['token'] ?? data['key'] ?? data['auth_token'];
     if (tokenValue == null || tokenValue.toString().isEmpty) {
-      throw ApiException('Sunucu oturum anahtarı döndürmedi.');
+      throw const ApiException('Sunucu oturum anahtarı döndürmedi.');
     }
     token = tokenValue.toString();
 
     final userJson = data['user'];
     if (userJson is! Map<String, dynamic>) {
-      throw ApiException('Sunucu kullanıcı bilgisi döndürmedi.');
+      throw const ApiException('Sunucu kullanıcı bilgisi döndürmedi.');
     }
     data['user'] = AppUser.fromJson(userJson);
     return data;
@@ -252,14 +253,15 @@ class ApiService {
       return {};
     }
     try {
-      final decoded = jsonDecode(response.body);
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
       if (decoded is Map<String, dynamic>) {
         return decoded;
       }
       throw ApiException('Sunucudan beklenmeyen yanıt (${response.statusCode}).');
     } catch (e) {
       if (e is ApiException) rethrow;
-      final preview = response.body.length > 120 ? '${response.body.substring(0, 120)}...' : response.body;
+      final body = response.body;
+      final preview = body.length > 120 ? '${body.substring(0, 120)}...' : body;
       throw ApiException(
         'Sunucu JSON döndürmedi (${response.statusCode}).\n'
         'API adresi doğru mu?\n$preview',
@@ -267,11 +269,25 @@ class ApiService {
     }
   }
 
-  String _errorMessage(Map<String, dynamic> body, int statusCode) {
-    final error = body['error'];
-    if (error != null) return error.toString();
+  Map<String, dynamic> _extractObject(Map<String, dynamic> data, String key) {
+    final value = data[key] ?? data;
+    if (value is Map<String, dynamic>) return value;
+    throw ApiException('$key verisi okunamadı.');
+  }
 
-    final errors = body['errors'];
+  int _asInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  String _errorMessage(Map<String, dynamic> body, int statusCode) {
+    for (final key in ['error', 'detail', 'message']) {
+      final value = body[key];
+      if (value != null && value.toString().isNotEmpty) return value.toString();
+    }
+
+    final errors = body['errors'] ?? body['non_field_errors'];
     if (errors is Map) {
       final parts = <String>[];
       errors.forEach((key, value) {
@@ -283,6 +299,7 @@ class ApiService {
       });
       if (parts.isNotEmpty) return parts.join('\n');
     }
+    if (errors is List) return errors.join('\n');
 
     if (statusCode == 400) return 'İstek geçersiz (400).';
     if (statusCode == 401 || statusCode == 403) return 'Yetkisiz erişim ($statusCode).';

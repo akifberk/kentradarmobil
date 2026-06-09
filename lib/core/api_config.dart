@@ -1,32 +1,14 @@
-import 'dart:io';
-
-import 'package:device_info_plus/device_info_plus.dart';
-import 'package:flutter/foundation.dart';
-
 /// API taban adresi: `--dart-define=API_BASE_URL=...` veya uygulama içi ayar.
 class ApiConfig {
-  /// Bilgisayarınızın yerel ağ IP'si (`ipconfig` → IPv4). Değişirse burayı güncelleyin.
-  static const String pcLanHost = '192.168.1.101';
-  static const int apiPort = 8000;
+  /// Canlı Django projesinin adresi. APK fiziksel telefonda doğrudan buraya bağlanır.
+  static const String productionBaseUrl = 'https://mehmetakifberk.com.tr/';
 
   static String? _storedOverride;
   static bool _initialized = false;
-  static bool _useEmulatorHost = false;
 
   static Future<void> init() async {
     if (_initialized) return;
-    _useEmulatorHost = await _detectAndroidEmulator();
     _initialized = true;
-  }
-
-  static Future<bool> _detectAndroidEmulator() async {
-    if (kIsWeb || !Platform.isAndroid) return false;
-    try {
-      final info = await DeviceInfoPlugin().androidInfo;
-      return !info.isPhysicalDevice;
-    } catch (_) {
-      return false;
-    }
   }
 
   static String get baseUrl {
@@ -37,25 +19,12 @@ class ApiConfig {
     if (_storedOverride != null && _storedOverride!.isNotEmpty) {
       return _normalize(_storedOverride!);
     }
-    return _defaultForPlatform();
-  }
-
-  static String _defaultForPlatform() {
-    if (kIsWeb) {
-      return 'http://127.0.0.1:$apiPort/';
-    }
-    if (!kIsWeb && Platform.isAndroid) {
-      if (_useEmulatorHost) {
-        return 'http://10.0.2.2:$apiPort/';
-      }
-      return 'http://$pcLanHost:$apiPort/';
-    }
-    return 'http://127.0.0.1:$apiPort/';
+    return productionBaseUrl;
   }
 
   static String _normalize(String url) {
     final trimmed = url.trim();
-    if (trimmed.isEmpty) return _defaultForPlatform();
+    if (trimmed.isEmpty) return productionBaseUrl;
     return trimmed.endsWith('/') ? trimmed : '$trimmed/';
   }
 
@@ -63,7 +32,7 @@ class ApiConfig {
     _storedOverride = url == null || url.trim().isEmpty ? null : _normalize(url);
   }
 
-  static bool get isPhysicalAndroid => !kIsWeb && Platform.isAndroid && !_useEmulatorHost;
+  static bool get isProductionApi => baseUrl == productionBaseUrl;
 
   static String resolveMediaUrl(String path, String apiBase) {
     if (path.isEmpty) return '';

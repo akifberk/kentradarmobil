@@ -23,6 +23,11 @@ class _ReportViewState extends State<ReportView> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final controller = AppScope.of(context);
+      if (!controller.isStaff) {
+        Navigator.of(context).pop();
+        return;
+      }
       _applyFilters();
     });
   }

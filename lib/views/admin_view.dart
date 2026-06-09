@@ -17,7 +17,12 @@ class _AdminViewState extends State<AdminView> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      AppScope.of(context).loadPanel();
+      final controller = AppScope.of(context);
+      if (!controller.isStaff) {
+        Navigator.of(context).pop();
+        return;
+      }
+      controller.loadPanel();
     });
   }
 

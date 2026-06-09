@@ -29,19 +29,39 @@ class Complaint {
 
   factory Complaint.fromJson(Map<String, dynamic> json) {
     return Complaint(
-      id: json['id'] as int,
-      title: json['title'] as String? ?? '',
-      description: json['description'] as String? ?? '',
-      category: json['category'] as String? ?? 'other',
-      categoryLabel: json['category_label'] as String? ?? 'Diğer',
-      status: json['status'] as String? ?? 'open',
-      statusLabel: json['status_label'] as String? ?? 'Açık',
-      latitude: (json['latitude'] as num?)?.toDouble() ?? 0,
-      longitude: (json['longitude'] as num?)?.toDouble() ?? 0,
-      createdAt: json['created_at'] as String? ?? '',
-      photoUrl: json['photo_url'] as String? ?? '',
+      id: _asInt(json['id']),
+      title: json['title']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      category: json['category']?.toString() ?? 'other',
+      categoryLabel: json['category_label']?.toString() ?? json['category']?.toString() ?? 'Diğer',
+      status: json['status']?.toString() ?? 'open',
+      statusLabel: json['status_label']?.toString() ?? _statusLabel(json['status']?.toString()),
+      latitude: _asDouble(json['latitude']),
+      longitude: _asDouble(json['longitude']),
+      createdAt: json['created_at']?.toString() ?? '',
+      photoUrl: (json['photo_url'] ?? json['photo'] ?? '').toString(),
     );
   }
 
   String resolvedPhotoUrl(String apiBase) => ApiConfig.resolveMediaUrl(photoUrl, apiBase);
+
+  static int _asInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  static double _asDouble(Object? value) {
+    if (value is double) return value;
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  static String _statusLabel(String? status) {
+    return switch (status) {
+      'in_progress' => 'İşlemde',
+      'resolved' => 'Çözüldü',
+      _ => 'Açık',
+    };
+  }
 }
