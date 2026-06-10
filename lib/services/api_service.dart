@@ -26,15 +26,15 @@ class ApiService {
   String? token;
 
   Map<String, String> get _jsonHeaders => {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        if (token != null) 'Authorization': 'Token $token',
-      };
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    if (token != null) 'Authorization': 'Token $token',
+  };
 
   Map<String, String> get _authHeaders => {
-        'Accept': 'application/json',
-        if (token != null) 'Authorization': 'Token $token',
-      };
+    'Accept': 'application/json',
+    if (token != null) 'Authorization': 'Token $token',
+  };
 
   Future<Map<String, dynamic>> register({
     required String username,
@@ -67,7 +67,9 @@ class ApiService {
   }
 
   Future<void> passwordReset(String email) async {
-    final response = await _post('${baseUrl}api/mobile/password-reset/', {'email': email});
+    final response = await _post('${baseUrl}api/mobile/password-reset/', {
+      'email': email,
+    });
     _ensureSuccess(response);
   }
 
@@ -85,14 +87,17 @@ class ApiService {
     required double longitude,
     PickedImage? photo,
   }) async {
-    final request = http.MultipartRequest('POST', Uri.parse('${baseUrl}api/mobile/complaints/'));
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('${baseUrl}api/mobile/complaints/'),
+    );
     request.headers.addAll(_authHeaders);
     request.fields.addAll({
       'title': title,
       'description': description,
       'category': category,
-      'latitude': latitude.toString(),
-      'longitude': longitude.toString(),
+      'latitude': _coordinateField(latitude),
+      'longitude': _coordinateField(longitude),
     });
     if (photo != null) {
       request.files.add(
@@ -111,14 +116,15 @@ class ApiService {
   }
 
   Future<Complaint> updateComplaint(Complaint complaint, String status) async {
-    final response = await _patch('${baseUrl}api/mobile/complaints/${complaint.id}/', {
-      'title': complaint.title,
-      'description': complaint.description,
-      'category': complaint.category,
-      'latitude': complaint.latitude,
-      'longitude': complaint.longitude,
-      'status': status,
-    });
+    final response =
+        await _patch('${baseUrl}api/mobile/complaints/${complaint.id}/', {
+          'title': complaint.title,
+          'description': complaint.description,
+          'category': complaint.category,
+          'latitude': _coordinateValue(complaint.latitude),
+          'longitude': _coordinateValue(complaint.longitude),
+          'status': status,
+        });
     final data = _decode(response);
     return Complaint.fromJson(_extractObject(data, 'complaint'));
   }
@@ -145,10 +151,15 @@ class ApiService {
       if (startDate != null && startDate.isNotEmpty) 'start_date': startDate,
       if (endDate != null && endDate.isNotEmpty) 'end_date': endDate,
     };
-    final uri = Uri.parse('${baseUrl}api/mobile/report/').replace(queryParameters: query);
+    final uri = Uri.parse(
+      '${baseUrl}api/mobile/report/',
+    ).replace(queryParameters: query);
     final response = await _get(uri.toString());
     final data = _decode(response);
-    return (complaints: _parseComplaintList(data), total: _asInt(data['total']));
+    return (
+      complaints: _parseComplaintList(data),
+      total: _asInt(data['total']),
+    );
   }
 
   Future<List<AdminUser>> fetchUsers() async {
@@ -158,10 +169,17 @@ class ApiService {
     if (raw is! List<dynamic>) {
       throw const ApiException('Kullanıcı listesi okunamadı.');
     }
-    return raw.map((item) => AdminUser.fromJson(item as Map<String, dynamic>)).toList();
+    return raw
+        .map((item) => AdminUser.fromJson(item as Map<String, dynamic>))
+        .toList();
   }
 
-  Future<AdminUser> updateUser(int id, {bool? isStaff, String? role, bool? isActive}) async {
+  Future<AdminUser> updateUser(
+    int id, {
+    bool? isStaff,
+    String? role,
+    bool? isActive,
+  }) async {
     final body = <String, dynamic>{};
     if (isStaff != null) body['is_staff'] = isStaff;
     if (role != null) body['role'] = role;
@@ -179,11 +197,23 @@ class ApiService {
   void dispose() => _client.close();
 
   Future<http.Response> _post(String url, Map<String, dynamic> body) {
-    return _run(() => _client.post(Uri.parse(url), headers: _jsonHeaders, body: jsonEncode(body)));
+    return _run(
+      () => _client.post(
+        Uri.parse(url),
+        headers: _jsonHeaders,
+        body: jsonEncode(body),
+      ),
+    );
   }
 
   Future<http.Response> _patch(String url, Map<String, dynamic> body) {
-    return _run(() => _client.patch(Uri.parse(url), headers: _jsonHeaders, body: jsonEncode(body)));
+    return _run(
+      () => _client.patch(
+        Uri.parse(url),
+        headers: _jsonHeaders,
+        body: jsonEncode(body),
+      ),
+    );
   }
 
   Future<http.Response> _get(String url) {
@@ -215,7 +245,9 @@ class ApiService {
     if (raw is! List<dynamic>) {
       throw const ApiException('Şikayet listesi okunamadı.');
     }
-    return raw.map((item) => Complaint.fromJson(item as Map<String, dynamic>)).toList();
+    return raw
+        .map((item) => Complaint.fromJson(item as Map<String, dynamic>))
+        .toList();
   }
 
   Map<String, dynamic> _decodeAuth(http.Response response) {
@@ -244,7 +276,9 @@ class ApiService {
 
   void _ensureSuccess(http.Response response) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw ApiException(_errorMessage(_parseBody(response), response.statusCode));
+      throw ApiException(
+        _errorMessage(_parseBody(response), response.statusCode),
+      );
     }
   }
 
@@ -257,7 +291,9 @@ class ApiService {
       if (decoded is Map<String, dynamic>) {
         return decoded;
       }
-      throw ApiException('Sunucudan beklenmeyen yanıt (${response.statusCode}).');
+      throw ApiException(
+        'Sunucudan beklenmeyen yanıt (${response.statusCode}).',
+      );
     } catch (e) {
       if (e is ApiException) rethrow;
       final body = response.body;
@@ -281,6 +317,12 @@ class ApiService {
     return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 
+  String _coordinateField(double value) =>
+      _coordinateValue(value).toStringAsFixed(6);
+
+  double _coordinateValue(double value) =>
+      double.parse(value.toStringAsFixed(6));
+
   String _errorMessage(Map<String, dynamic> body, int statusCode) {
     for (final key in ['error', 'detail', 'message']) {
       final value = body[key];
@@ -302,8 +344,12 @@ class ApiService {
     if (errors is List) return errors.join('\n');
 
     if (statusCode == 400) return 'İstek geçersiz (400).';
-    if (statusCode == 401 || statusCode == 403) return 'Yetkisiz erişim ($statusCode).';
-    if (statusCode == 404) return 'API bulunamadı ($statusCode). Adres: $baseUrl';
+    if (statusCode == 401 || statusCode == 403) {
+      return 'Yetkisiz erişim ($statusCode).';
+    }
+    if (statusCode == 404) {
+      return 'API bulunamadı ($statusCode). Adres: $baseUrl';
+    }
     return 'İşlem başarısız ($statusCode).';
   }
 }
